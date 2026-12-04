@@ -1,3 +1,11 @@
+## 0.1.6
+
+* Replaced deprecated `package:flutter/material.dart` usage with pure
+  `package:flutter/widgets.dart` across the runtime widgets, tests, and example
+  app for Flutter 3.47+ compatibility and full pub.dev static analysis score.
+* Added `issue_tracker` metadata and automated GitHub Release creation on tag
+  publishes.
+
 ## 0.1.5
 
 * Updated package resolution for the latest Flutter stable SDK.

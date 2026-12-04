@@ -1,8 +1,9 @@
 name: iwad_runtime
 description: "A Flutter IWAD runtime for app-supplied game data with native and web backends."
-version: 0.1.5
+version: 0.1.6
 homepage: https://github.com/KickNext/iwad_runtime
 repository: https://github.com/KickNext/iwad_runtime
+issue_tracker: https://github.com/KickNext/iwad_runtime/issues
 topics:
   - flutter
   - ffi

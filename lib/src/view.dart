@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter/scheduler.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 import 'controller.dart';
 import 'desktop_controls.dart';
@@ -13,6 +15,9 @@ import 'exceptions.dart';
 import 'fullscreen_controller.dart';
 
 const double _defaultMouseSensitivity = 14;
+const Color _iwadBlack = Color(0xFF000000);
+const Color _iwadWhite = Color(0xFFFFFFFF);
+const Color _iwadErrorColor = Color(0xFFEF5350);
 
 /// High-level widget that starts an IWAD runtime and renders it.
 final class IwadScreen extends StatefulWidget {
@@ -23,7 +28,7 @@ final class IwadScreen extends StatefulWidget {
     this.iwadPath,
     this.iwadBytes,
     this.iwadFileName = 'iwad.wad',
-    this.backgroundColor = Colors.black,
+    this.backgroundColor = _iwadBlack,
     this.showMobileControls = true,
     this.mouseSensitivity = _defaultMouseSensitivity,
     this.maxMouseDeltaPerTick = IwadController.defaultMaxMouseDeltaPerTick,
@@ -167,13 +172,13 @@ final class _IwadScreenState extends State<IwadScreen> {
           ? widget.loading ??
                 const SizedBox.square(
                   dimension: 32,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: _IwadLoadingIndicator(strokeWidth: 2),
                 )
           : widget.errorBuilder?.call(context, error) ??
                 Text(
                   error.toString(),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  style: const TextStyle(color: _iwadErrorColor),
                 ),
     );
   }
@@ -187,7 +192,7 @@ final class IwadView extends StatefulWidget {
     super.key,
     this.autofocus = true,
     this.fit = BoxFit.contain,
-    this.backgroundColor = Colors.black,
+    this.backgroundColor = _iwadBlack,
     this.placeholder,
     this.showMobileControls = true,
     this.mouseSensitivity = _defaultMouseSensitivity,
@@ -725,7 +730,7 @@ final class _IwadViewState extends State<IwadView>
   }
 
   bool _shouldShowMobileControls(BuildContext context) {
-    final TargetPlatform platform = Theme.of(context).platform;
+    final TargetPlatform platform = defaultTargetPlatform;
     return platform == TargetPlatform.android || platform == TargetPlatform.iOS;
   }
 
@@ -739,7 +744,7 @@ final class _IwadViewState extends State<IwadView>
       child: Text(
         error,
         textAlign: TextAlign.center,
-        style: TextStyle(color: Theme.of(context).colorScheme.error),
+        style: const TextStyle(color: _iwadErrorColor),
       ),
     );
   }
@@ -939,12 +944,12 @@ final class _RunToggleButtonState extends State<_RunToggleButton> {
           decoration: BoxDecoration(
             color: _active
                 ? const Color(0xffd6a15c).withValues(alpha: 0.34)
-                : Colors.black.withValues(alpha: 0.30),
+                : _iwadBlack.withValues(alpha: 0.30),
             shape: BoxShape.circle,
             border: Border.all(
               color: _active
                   ? const Color(0xffffddb0).withValues(alpha: 0.62)
-                  : Colors.white.withValues(alpha: 0.18),
+                  : _iwadWhite.withValues(alpha: 0.18),
               width: _active ? 2 : 1,
             ),
           ),
@@ -971,7 +976,7 @@ final class _RunToggleButtonState extends State<_RunToggleButton> {
                 const Text(
                   'RUN',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: _iwadWhite,
                     fontSize: 14,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0,
@@ -1003,7 +1008,12 @@ final class _SystemButtonColumn extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         _InputPadButton(
-          icon: menuActive ? Icons.close : Icons.pause,
+          key: ValueKey<String>(
+            menuActive
+                ? 'iwad_runtime_close_button'
+                : 'iwad_runtime_pause_button',
+          ),
+          glyph: menuActive ? _PadGlyphKind.close : _PadGlyphKind.pause,
           size: 46,
           onChanged: (bool pressed) {
             if (!pressed) {
@@ -1015,7 +1025,8 @@ final class _SystemButtonColumn extends StatelessWidget {
         if (gameplayActive) ...[
           const SizedBox(height: 12),
           _InputPadButton(
-            icon: Icons.map_outlined,
+            key: const ValueKey<String>('iwad_runtime_automap_button'),
+            glyph: _PadGlyphKind.map,
             size: 46,
             onChanged: (bool pressed) {
               if (!pressed) {
@@ -1144,9 +1155,9 @@ final class _MenuDpad extends StatelessWidget {
           DecoratedBox(
             key: const ValueKey<String>('iwad_runtime_menu_dpad_cross'),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.30),
+              color: _iwadBlack.withValues(alpha: 0.30),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+              border: Border.all(color: _iwadWhite.withValues(alpha: 0.16)),
             ),
             child: SizedBox(
               width: 54,
@@ -1154,18 +1165,16 @@ final class _MenuDpad extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
+                  border: Border.all(color: _iwadWhite.withValues(alpha: 0.08)),
                 ),
               ),
             ),
           ),
           DecoratedBox(
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.30),
+              color: _iwadBlack.withValues(alpha: 0.30),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+              border: Border.all(color: _iwadWhite.withValues(alpha: 0.16)),
             ),
             child: SizedBox(
               width: 154,
@@ -1173,16 +1182,14 @@ final class _MenuDpad extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
+                  border: Border.all(color: _iwadWhite.withValues(alpha: 0.08)),
                 ),
               ),
             ),
           ),
           DecoratedBox(
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
+              color: _iwadWhite.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(8),
             ),
             child: const SizedBox.square(dimension: 54),
@@ -1191,7 +1198,7 @@ final class _MenuDpad extends StatelessWidget {
             top: 0,
             child: _MenuCrossButton(
               key: const ValueKey<String>('iwad_runtime_menu_dpad_up'),
-              icon: Icons.keyboard_arrow_up,
+              glyph: _PadGlyphKind.arrowUp,
               onChanged: (bool pressed) =>
                   controller.setKeyPressed(IwadInputKey.up, pressed),
             ),
@@ -1200,7 +1207,7 @@ final class _MenuDpad extends StatelessWidget {
             left: 0,
             child: _MenuCrossButton(
               key: const ValueKey<String>('iwad_runtime_menu_dpad_left'),
-              icon: Icons.keyboard_arrow_left,
+              glyph: _PadGlyphKind.arrowLeft,
               onChanged: (bool pressed) =>
                   controller.setKeyPressed(IwadInputKey.left, pressed),
             ),
@@ -1209,7 +1216,7 @@ final class _MenuDpad extends StatelessWidget {
             right: 0,
             child: _MenuCrossButton(
               key: const ValueKey<String>('iwad_runtime_menu_dpad_right'),
-              icon: Icons.keyboard_arrow_right,
+              glyph: _PadGlyphKind.arrowRight,
               onChanged: (bool pressed) =>
                   controller.setKeyPressed(IwadInputKey.right, pressed),
             ),
@@ -1218,7 +1225,7 @@ final class _MenuDpad extends StatelessWidget {
             bottom: 0,
             child: _MenuCrossButton(
               key: const ValueKey<String>('iwad_runtime_menu_dpad_down'),
-              icon: Icons.keyboard_arrow_down,
+              glyph: _PadGlyphKind.arrowDown,
               onChanged: (bool pressed) =>
                   controller.setKeyPressed(IwadInputKey.down, pressed),
             ),
@@ -1232,11 +1239,11 @@ final class _MenuDpad extends StatelessWidget {
 final class _MenuCrossButton extends StatelessWidget {
   const _MenuCrossButton({
     super.key,
-    required this.icon,
+    required this.glyph,
     required this.onChanged,
   });
 
-  final IconData icon;
+  final _PadGlyphKind glyph;
   final ValueChanged<bool> onChanged;
 
   @override
@@ -1249,9 +1256,9 @@ final class _MenuCrossButton extends StatelessWidget {
       child: SizedBox.square(
         dimension: 58,
         child: Center(
-          child: Icon(
-            icon,
-            color: Colors.white.withValues(alpha: 0.74),
+          child: _PadGlyph(
+            kind: glyph,
+            color: _iwadWhite.withValues(alpha: 0.74),
             size: 34,
           ),
         ),
@@ -1351,9 +1358,9 @@ final class _SaveNameKeyboard extends StatelessWidget {
       child: DecoratedBox(
         key: const ValueKey<String>('iwad_runtime_save_name_keyboard'),
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.48),
+          color: _iwadBlack.withValues(alpha: 0.48),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+          border: Border.all(color: _iwadWhite.withValues(alpha: 0.14)),
         ),
         child: Padding(
           padding: const EdgeInsets.all(8),
@@ -1471,9 +1478,9 @@ final class _SaveNameCommandButton extends StatelessWidget {
       onTap: onPressed,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.50),
+          color: _iwadBlack.withValues(alpha: 0.50),
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+          border: Border.all(color: _iwadWhite.withValues(alpha: 0.24)),
         ),
         child: SizedBox(
           width: width,
@@ -1482,7 +1489,7 @@ final class _SaveNameCommandButton extends StatelessWidget {
             child: Text(
               label,
               style: const TextStyle(
-                color: Colors.white,
+                color: _iwadWhite,
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0,
@@ -1778,10 +1785,10 @@ final class _WeaponDeckPanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xff151412).withValues(alpha: 0.74),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+        border: Border.all(color: _iwadWhite.withValues(alpha: 0.16)),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.22),
+            color: _iwadBlack.withValues(alpha: 0.22),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -1793,20 +1800,18 @@ final class _WeaponDeckPanel extends StatelessWidget {
             left: 18,
             right: 72,
             top: 18,
-            child: Divider(
+            child: ColoredBox(
               color: const Color(0xffb98955).withValues(alpha: 0.34),
-              height: 1,
-              thickness: 1,
+              child: const SizedBox(height: 1),
             ),
           ),
           Positioned(
             left: 18,
             right: 72,
             bottom: 18,
-            child: Divider(
-              color: Colors.white.withValues(alpha: 0.10),
-              height: 1,
-              thickness: 1,
+            child: ColoredBox(
+              color: _iwadWhite.withValues(alpha: 0.10),
+              child: const SizedBox(height: 1),
             ),
           ),
           Positioned(
@@ -1859,18 +1864,18 @@ final class _WeaponCurrentSlot extends StatelessWidget {
       decoration: BoxDecoration(
         color: expanded
             ? const Color(0xff1b1b1b).withValues(alpha: 0.78)
-            : Colors.black.withValues(alpha: 0.48),
+            : _iwadBlack.withValues(alpha: 0.48),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: expanded
               ? const Color(0xfff0c891).withValues(alpha: 0.66)
-              : Colors.white.withValues(alpha: 0.24),
+              : _iwadWhite.withValues(alpha: 0.24),
           width: 2,
         ),
         boxShadow: expanded
             ? <BoxShadow>[
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.28),
+                  color: _iwadBlack.withValues(alpha: 0.28),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -1886,7 +1891,7 @@ final class _WeaponCurrentSlot extends StatelessWidget {
               Text(
                 label,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: _iwadWhite,
                   fontSize: 25,
                   fontWeight: FontWeight.w900,
                   height: 1,
@@ -1899,7 +1904,7 @@ final class _WeaponCurrentSlot extends StatelessWidget {
                 style: TextStyle(
                   color: expanded
                       ? const Color(0xffffddb0)
-                      : Colors.white.withValues(alpha: 0.64),
+                      : _iwadWhite.withValues(alpha: 0.64),
                   fontSize: this.label.length > 2 ? 8 : 9,
                   fontWeight: FontWeight.w800,
                   height: 1,
@@ -1942,7 +1947,7 @@ final class _WeaponDeckChoice extends StatelessWidget {
         border: Border.all(
           color: active
               ? const Color(0xffffddb0).withValues(alpha: 0.78)
-              : Colors.white.withValues(alpha: 0.24),
+              : _iwadWhite.withValues(alpha: 0.24),
           width: active ? 2 : 1,
         ),
       ),
@@ -1952,7 +1957,7 @@ final class _WeaponDeckChoice extends StatelessWidget {
           Text(
             '$slot',
             style: TextStyle(
-              color: Colors.white,
+              color: _iwadWhite,
               fontSize: active ? 16 : 15,
               fontWeight: FontWeight.w900,
               height: 1,
@@ -1965,7 +1970,7 @@ final class _WeaponDeckChoice extends StatelessWidget {
             style: TextStyle(
               color: active
                   ? const Color(0xffffddb0)
-                  : Colors.white.withValues(alpha: 0.62),
+                  : _iwadWhite.withValues(alpha: 0.62),
               fontSize: label.length > 2 ? 8 : 9,
               fontWeight: FontWeight.w800,
               height: 1,
@@ -2103,10 +2108,10 @@ final class _MoveStickState extends State<_MoveStick> {
           children: [
             DecoratedBox(
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: active ? 0.10 : 0.18),
+                color: _iwadBlack.withValues(alpha: active ? 0.10 : 0.18),
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: active ? 0.10 : 0.16),
+                  color: _iwadWhite.withValues(alpha: active ? 0.10 : 0.16),
                   width: 2,
                 ),
               ),
@@ -2116,10 +2121,10 @@ final class _MoveStickState extends State<_MoveStick> {
               offset: _knobOffset,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: active ? 0.06 : 0.12),
+                  color: _iwadWhite.withValues(alpha: active ? 0.06 : 0.12),
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: active ? 0.18 : 0.28),
+                    color: _iwadWhite.withValues(alpha: active ? 0.18 : 0.28),
                     width: 2,
                   ),
                 ),
@@ -2128,33 +2133,33 @@ final class _MoveStickState extends State<_MoveStick> {
             ),
             Positioned(
               top: 14,
-              child: Icon(
-                Icons.keyboard_arrow_up,
-                color: Colors.white.withValues(alpha: active ? 0.28 : 0.40),
+              child: _PadGlyph(
+                kind: _PadGlyphKind.arrowUp,
+                color: _iwadWhite.withValues(alpha: active ? 0.28 : 0.40),
                 size: 26,
               ),
             ),
             Positioned(
               bottom: 14,
-              child: Icon(
-                Icons.keyboard_arrow_down,
-                color: Colors.white.withValues(alpha: active ? 0.28 : 0.40),
+              child: _PadGlyph(
+                kind: _PadGlyphKind.arrowDown,
+                color: _iwadWhite.withValues(alpha: active ? 0.28 : 0.40),
                 size: 26,
               ),
             ),
             Positioned(
               left: 14,
-              child: Icon(
-                Icons.keyboard_arrow_left,
-                color: Colors.white.withValues(alpha: active ? 0.28 : 0.40),
+              child: _PadGlyph(
+                kind: _PadGlyphKind.arrowLeft,
+                color: _iwadWhite.withValues(alpha: active ? 0.28 : 0.40),
                 size: 26,
               ),
             ),
             Positioned(
               right: 14,
-              child: Icon(
-                Icons.keyboard_arrow_right,
-                color: Colors.white.withValues(alpha: active ? 0.28 : 0.40),
+              child: _PadGlyph(
+                kind: _PadGlyphKind.arrowRight,
+                color: _iwadWhite.withValues(alpha: active ? 0.28 : 0.40),
                 size: 26,
               ),
             ),
@@ -2167,14 +2172,15 @@ final class _MoveStickState extends State<_MoveStick> {
 
 final class _InputPadButton extends StatefulWidget {
   const _InputPadButton({
+    super.key,
     required this.onChanged,
-    this.icon,
+    this.glyph,
     this.label,
     this.size = 56,
     this.labelScale = 0.36,
-  }) : assert(icon != null || label != null);
+  }) : assert(glyph != null || label != null);
 
-  final IconData? icon;
+  final _PadGlyphKind? glyph;
   final String? label;
   final ValueChanged<bool> onChanged;
   final double size;
@@ -2208,12 +2214,12 @@ final class _InputPadButtonState extends State<_InputPadButton> {
           decoration: BoxDecoration(
             color: _pressed
                 ? const Color(0xffd6a15c).withValues(alpha: 0.34)
-                : Colors.black.withValues(alpha: 0.30),
+                : _iwadBlack.withValues(alpha: 0.30),
             shape: BoxShape.circle,
             border: Border.all(
               color: _pressed
                   ? const Color(0xffffddb0).withValues(alpha: 0.58)
-                  : Colors.white.withValues(alpha: 0.16),
+                  : _iwadWhite.withValues(alpha: 0.16),
               width: _pressed ? 2 : 1,
             ),
           ),
@@ -2222,21 +2228,21 @@ final class _InputPadButtonState extends State<_InputPadButton> {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                widget.icon == null
+                widget.glyph == null
                     ? Center(
                         child: Text(
                           widget.label!,
                           style: TextStyle(
-                            color: Colors.white,
+                            color: _iwadWhite,
                             fontSize: widget.size * widget.labelScale,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0,
                           ),
                         ),
                       )
-                    : Icon(
-                        widget.icon,
-                        color: Colors.white,
+                    : _PadGlyph(
+                        kind: widget.glyph!,
+                        color: _iwadWhite,
                         size: widget.size * 0.56,
                       ),
               ],
@@ -2245,5 +2251,209 @@ final class _InputPadButtonState extends State<_InputPadButton> {
         ),
       ),
     );
+  }
+}
+
+enum _PadGlyphKind {
+  close,
+  pause,
+  map,
+  arrowUp,
+  arrowDown,
+  arrowLeft,
+  arrowRight,
+}
+
+final class _PadGlyph extends StatelessWidget {
+  const _PadGlyph({
+    required this.kind,
+    required this.color,
+    required this.size,
+  });
+
+  final _PadGlyphKind kind;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _PadGlyphPainter(kind: kind, color: color),
+    );
+  }
+}
+
+final class _PadGlyphPainter extends CustomPainter {
+  const _PadGlyphPainter({required this.kind, required this.color});
+
+  final _PadGlyphKind kind;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double w = size.width;
+    final double h = size.height;
+    final Paint stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (w * 0.11).clamp(1.6, 3.2)
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    switch (kind) {
+      case _PadGlyphKind.close:
+        canvas
+          ..drawLine(
+            Offset(w * 0.26, h * 0.26),
+            Offset(w * 0.74, h * 0.74),
+            stroke,
+          )
+          ..drawLine(
+            Offset(w * 0.74, h * 0.26),
+            Offset(w * 0.26, h * 0.74),
+            stroke,
+          );
+      case _PadGlyphKind.pause:
+        final Paint fill = Paint()..color = color;
+        final double barW = w * 0.18;
+        final double barH = h * 0.54;
+        final double top = (h - barH) / 2;
+        canvas
+          ..drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(w * 0.25, top, barW, barH),
+              const Radius.circular(1.5),
+            ),
+            fill,
+          )
+          ..drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(w * 0.57, top, barW, barH),
+              const Radius.circular(1.5),
+            ),
+            fill,
+          );
+      case _PadGlyphKind.map:
+        final Path outline = Path()
+          ..moveTo(w * 0.14, h * 0.24)
+          ..lineTo(w * 0.38, h * 0.18)
+          ..lineTo(w * 0.62, h * 0.26)
+          ..lineTo(w * 0.86, h * 0.20)
+          ..lineTo(w * 0.86, h * 0.76)
+          ..lineTo(w * 0.62, h * 0.82)
+          ..lineTo(w * 0.38, h * 0.74)
+          ..lineTo(w * 0.14, h * 0.80)
+          ..close();
+        canvas
+          ..drawPath(outline, stroke)
+          ..drawLine(
+            Offset(w * 0.38, h * 0.18),
+            Offset(w * 0.38, h * 0.74),
+            stroke,
+          )
+          ..drawLine(
+            Offset(w * 0.62, h * 0.26),
+            Offset(w * 0.62, h * 0.82),
+            stroke,
+          );
+      case _PadGlyphKind.arrowUp:
+        final Path path = Path()
+          ..moveTo(w * 0.28, h * 0.62)
+          ..lineTo(w * 0.50, h * 0.38)
+          ..lineTo(w * 0.72, h * 0.62);
+        canvas.drawPath(path, stroke);
+      case _PadGlyphKind.arrowDown:
+        final Path path = Path()
+          ..moveTo(w * 0.28, h * 0.38)
+          ..lineTo(w * 0.50, h * 0.62)
+          ..lineTo(w * 0.72, h * 0.38);
+        canvas.drawPath(path, stroke);
+      case _PadGlyphKind.arrowLeft:
+        final Path path = Path()
+          ..moveTo(w * 0.62, h * 0.28)
+          ..lineTo(w * 0.38, h * 0.50)
+          ..lineTo(w * 0.62, h * 0.72);
+        canvas.drawPath(path, stroke);
+      case _PadGlyphKind.arrowRight:
+        final Path path = Path()
+          ..moveTo(w * 0.38, h * 0.28)
+          ..lineTo(w * 0.62, h * 0.50)
+          ..lineTo(w * 0.38, h * 0.72);
+        canvas.drawPath(path, stroke);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PadGlyphPainter oldDelegate) {
+    return kind != oldDelegate.kind || color != oldDelegate.color;
+  }
+}
+
+final class _IwadLoadingIndicator extends StatefulWidget {
+  const _IwadLoadingIndicator({this.strokeWidth = 2});
+
+  final double strokeWidth;
+
+  @override
+  State<_IwadLoadingIndicator> createState() => _IwadLoadingIndicatorState();
+}
+
+final class _IwadLoadingIndicatorState extends State<_IwadLoadingIndicator>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (BuildContext context, _) {
+        return CustomPaint(
+          painter: _SpinnerPainter(
+            progress: _controller.value,
+            strokeWidth: widget.strokeWidth,
+          ),
+        );
+      },
+    );
+  }
+}
+
+final class _SpinnerPainter extends CustomPainter {
+  const _SpinnerPainter({required this.progress, required this.strokeWidth});
+
+  final double progress;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect rect = Offset.zero & size;
+    final Paint paint = Paint()
+      ..color = const Color(0xFFD6A15C)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      rect.deflate(strokeWidth / 2),
+      progress * math.pi * 2,
+      math.pi * 1.35,
+      false,
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SpinnerPainter oldDelegate) {
+    return progress != oldDelegate.progress ||
+        strokeWidth != oldDelegate.strokeWidth;
   }
 }

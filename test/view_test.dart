@@ -6,8 +6,9 @@ import 'package:iwad_runtime/src/desktop_controls.dart';
 import 'package:iwad_runtime/src/fullscreen_controller.dart';
 import 'package:iwad_runtime/src/input_key.dart';
 import 'package:iwad_runtime/src/view.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -157,13 +158,18 @@ void main() {
       find.byKey(const ValueKey<String>('iwad_runtime_run_button')),
       findsOneWidget,
     );
-    expect(find.byIcon(Icons.play_arrow), findsNothing);
-    expect(find.byIcon(Icons.menu), findsNothing);
-    expect(find.byIcon(Icons.keyboard_return), findsNothing);
-    expect(find.byIcon(Icons.pause), findsOneWidget);
-    expect(find.byIcon(Icons.map_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.check), findsNothing);
-    expect(find.byIcon(Icons.meeting_room), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('iwad_runtime_pause_button')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('iwad_runtime_automap_button')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('iwad_runtime_close_button')),
+      findsNothing,
+    );
     expect(find.text('A'), findsOneWidget);
     expect(find.text('B'), findsOneWidget);
     expect(find.text('ENTER'), findsOneWidget);
@@ -197,7 +203,9 @@ void main() {
     await controller.startBytes(Uint8List(4));
 
     await _pumpMobileIwadView(tester, controller);
-    await tester.tap(find.byIcon(Icons.map_outlined));
+    await tester.tap(
+      find.byKey(const ValueKey<String>('iwad_runtime_automap_button')),
+    );
     await tester.pump(const Duration(milliseconds: 60));
 
     expect(backend.keyEvents, <String>[
@@ -211,7 +219,10 @@ void main() {
     final menuController = IwadController(backend: menuBackend);
     await menuController.startBytes(Uint8List(4));
     await _pumpMobileIwadView(tester, menuController);
-    expect(find.byIcon(Icons.map_outlined), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('iwad_runtime_automap_button')),
+      findsNothing,
+    );
   });
 
   testWidgets(
@@ -258,7 +269,10 @@ void main() {
       expect(rightCenter.dx, greaterThan(dpadCenter.dx + 42));
       expect((leftCenter.dy - rightCenter.dy).abs(), lessThan(2));
       expect((upCenter.dx - downCenter.dx).abs(), lessThan(2));
-      expect(find.byIcon(Icons.map_outlined), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('iwad_runtime_automap_button')),
+        findsNothing,
+      );
       expect(
         find.byKey(const ValueKey<String>('iwad_runtime_weapon_switcher')),
         findsNothing,
@@ -315,7 +329,9 @@ void main() {
     await _pumpMobileIwadView(tester, controller);
     expect(find.text('A'), findsNothing);
     expect(find.text('B'), findsNothing);
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(
+      find.byKey(const ValueKey<String>('iwad_runtime_close_button')),
+    );
     await tester.pump(const Duration(milliseconds: 60));
     expect(find.text('ENTER'), findsNothing);
     await tester.tap(find.text('Y').last);
@@ -414,12 +430,7 @@ void main() {
     final controller = IwadController(backend: backend);
     await controller.startBytes(Uint8List(4));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.windows),
-        home: IwadView(controller: controller),
-      ),
-    );
+    await _pumpDesktopIwadView(tester, IwadView(controller: controller));
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.keyW);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.keyW);
@@ -479,7 +490,10 @@ void main() {
       find.byKey(const ValueKey<String>('iwad_runtime_weapon_switcher')),
       findsNothing,
     );
-    expect(find.byIcon(Icons.map_outlined), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('iwad_runtime_automap_button')),
+      findsNothing,
+    );
     expect(find.text('A'), findsNothing);
     expect(find.text('B'), findsNothing);
 
@@ -504,8 +518,14 @@ void main() {
 
     await _pumpMobileIwadView(tester, controller);
 
-    expect(find.byIcon(Icons.pause), findsNothing);
-    expect(find.byIcon(Icons.map_outlined), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('iwad_runtime_pause_button')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('iwad_runtime_automap_button')),
+      findsNothing,
+    );
     expect(
       find.byKey(const ValueKey<String>('iwad_runtime_idle_tap_to_menu_area')),
       findsOneWidget,
@@ -559,7 +579,10 @@ void main() {
       find.byKey(const ValueKey<String>('iwad_runtime_advance_tap_area')),
       findsOneWidget,
     );
-    expect(find.byIcon(Icons.pause), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('iwad_runtime_pause_button')),
+      findsNothing,
+    );
     expect(
       find.byKey(const ValueKey<String>('iwad_runtime_weapon_switcher')),
       findsNothing,
@@ -599,7 +622,10 @@ void main() {
         find.byKey(const ValueKey<String>('iwad_runtime_weapon_switcher')),
         findsNothing,
       );
-      expect(find.byIcon(Icons.map_outlined), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('iwad_runtime_automap_button')),
+        findsNothing,
+      );
       expect(find.text('A'), findsNothing);
       expect(find.text('ENTER'), findsNothing);
       expect(find.text('B'), findsOneWidget);
@@ -649,12 +675,7 @@ void main() {
     final controller = IwadController(backend: backend);
     await controller.startBytes(Uint8List(4));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.windows),
-        home: IwadView(controller: controller),
-      ),
-    );
+    await _pumpDesktopIwadView(tester, IwadView(controller: controller));
 
     expect(
       find.byKey(const ValueKey<String>('iwad_runtime_move_stick')),
@@ -692,12 +713,7 @@ void main() {
     final controller = IwadController(backend: backend);
     await controller.startBytes(Uint8List(4));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.windows),
-        home: IwadView(controller: controller),
-      ),
-    );
+    await _pumpDesktopIwadView(tester, IwadView(controller: controller));
 
     final TestGesture mouse = await tester.createGesture(
       kind: ui.PointerDeviceKind.mouse,
@@ -728,12 +744,7 @@ void main() {
     final controller = IwadController(backend: backend);
     await controller.startBytes(Uint8List(4));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.windows),
-        home: IwadView(controller: controller),
-      ),
-    );
+    await _pumpDesktopIwadView(tester, IwadView(controller: controller));
 
     final TestGesture mouse = await tester.createGesture(
       kind: ui.PointerDeviceKind.mouse,
@@ -762,12 +773,7 @@ void main() {
     final controller = IwadController(backend: backend);
     await controller.startBytes(Uint8List(4));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.windows),
-        home: IwadView(controller: controller),
-      ),
-    );
+    await _pumpDesktopIwadView(tester, IwadView(controller: controller));
 
     final TestGesture mouse = await tester.createGesture(
       kind: ui.PointerDeviceKind.mouse,
@@ -794,12 +800,7 @@ void main() {
     final controller = IwadController(backend: backend);
     await controller.startBytes(Uint8List(4));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.windows),
-        home: IwadView(controller: controller),
-      ),
-    );
+    await _pumpDesktopIwadView(tester, IwadView(controller: controller));
 
     final TestGesture mouse = await tester.createGesture(
       kind: ui.PointerDeviceKind.mouse,
@@ -823,12 +824,7 @@ void main() {
       final controller = IwadController(backend: backend);
       await controller.startBytes(Uint8List(4));
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(platform: TargetPlatform.windows),
-          home: IwadView(controller: controller),
-        ),
-      );
+      await _pumpDesktopIwadView(tester, IwadView(controller: controller));
 
       final TestGesture mouse = await tester.createGesture(
         kind: ui.PointerDeviceKind.mouse,
@@ -868,12 +864,7 @@ void main() {
     final controller = IwadController(backend: backend);
     await controller.startBytes(Uint8List(4));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.windows),
-        home: IwadView(controller: controller),
-      ),
-    );
+    await _pumpDesktopIwadView(tester, IwadView(controller: controller));
 
     final TestGesture mouse = await tester.createGesture(
       kind: ui.PointerDeviceKind.mouse,
@@ -896,13 +887,11 @@ void main() {
     final controller = IwadController(backend: backend);
     await controller.startBytes(Uint8List(4));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.windows),
-        home: IwadView(
-          controller: controller,
-          desktopControlScheme: IwadDesktopControlScheme.original,
-        ),
+    await _pumpDesktopIwadView(
+      tester,
+      IwadView(
+        controller: controller,
+        desktopControlScheme: IwadDesktopControlScheme.original,
       ),
     );
 
@@ -926,13 +915,11 @@ void main() {
     final controller = IwadController(backend: backend);
     await controller.startBytes(Uint8List(4));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.windows),
-        home: IwadView(
-          controller: controller,
-          desktopControlScheme: IwadDesktopControlScheme.modern,
-        ),
+    await _pumpDesktopIwadView(
+      tester,
+      IwadView(
+        controller: controller,
+        desktopControlScheme: IwadDesktopControlScheme.modern,
       ),
     );
 
@@ -956,12 +943,7 @@ void main() {
     final controller = IwadController(backend: backend);
     await controller.startBytes(Uint8List(4));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.windows),
-        home: IwadView(controller: controller),
-      ),
-    );
+    await _pumpDesktopIwadView(tester, IwadView(controller: controller));
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.keyA);
@@ -979,12 +961,7 @@ void main() {
     final controller = IwadController(backend: backend);
     await controller.startBytes(Uint8List(4));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.windows),
-        home: IwadView(controller: controller),
-      ),
-    );
+    await _pumpDesktopIwadView(tester, IwadView(controller: controller));
 
     final TestGesture mouse = await tester.createGesture(
       kind: ui.PointerDeviceKind.mouse,
@@ -1009,12 +986,7 @@ void main() {
     final controller = IwadController(backend: backend);
     await controller.startBytes(Uint8List(4));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.windows),
-        home: IwadView(controller: controller),
-      ),
-    );
+    await _pumpDesktopIwadView(tester, IwadView(controller: controller));
 
     expect(
       find.byKey(
@@ -1044,13 +1016,11 @@ void main() {
     await controller.startBytes(Uint8List(4));
     var fullscreenToggleCount = 0;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.windows),
-        home: IwadView(
-          controller: controller,
-          onFullscreenToggle: () => fullscreenToggleCount++,
-        ),
+    await _pumpDesktopIwadView(
+      tester,
+      IwadView(
+        controller: controller,
+        onFullscreenToggle: () => fullscreenToggleCount++,
       ),
     );
 
@@ -1070,16 +1040,14 @@ void main() {
     var exitRequested = false;
     await controller.startBytes(Uint8List(4));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.windows),
-        home: IwadView(
-          controller: controller,
-          fullscreenController: IwadCallbackFullscreenController(
-            fullscreenEvents.add,
-          ),
-          onExitRequested: () => exitRequested = true,
+    await _pumpDesktopIwadView(
+      tester,
+      IwadView(
+        controller: controller,
+        fullscreenController: IwadCallbackFullscreenController(
+          fullscreenEvents.add,
         ),
+        onExitRequested: () => exitRequested = true,
       ),
     );
 
@@ -1105,14 +1073,12 @@ void main() {
     final fullscreenEvents = <bool>[];
     await controller.startBytes(Uint8List(4));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.windows),
-        home: IwadView(
-          controller: controller,
-          fullscreenController: IwadCallbackFullscreenController(
-            fullscreenEvents.add,
-          ),
+    await _pumpDesktopIwadView(
+      tester,
+      IwadView(
+        controller: controller,
+        fullscreenController: IwadCallbackFullscreenController(
+          fullscreenEvents.add,
         ),
       ),
     );
@@ -1133,14 +1099,12 @@ void main() {
     await controller.startBytes(Uint8List(4));
     final List<IwadDesktopControlScheme> modes = <IwadDesktopControlScheme>[];
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(platform: TargetPlatform.windows),
-        home: IwadView(
-          controller: controller,
-          desktopControlScheme: IwadDesktopControlScheme.modern,
-          onDesktopControlSchemeChanged: modes.add,
-        ),
+    await _pumpDesktopIwadView(
+      tester,
+      IwadView(
+        controller: controller,
+        desktopControlScheme: IwadDesktopControlScheme.modern,
+        onDesktopControlSchemeChanged: modes.add,
       ),
     );
 
@@ -1367,21 +1331,31 @@ void main() {
   });
 }
 
+Future<void> _pumpDesktopIwadView(WidgetTester tester, Widget child) async {
+  debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+  addTearDown(() => debugDefaultTargetPlatformOverride = null);
+  await tester.pumpWidget(
+    Directionality(textDirection: TextDirection.ltr, child: child),
+  );
+}
+
 Future<void> _pumpMobileIwadView(
   WidgetTester tester,
   IwadController controller, {
   VoidCallback? onExitRequested,
   Size physicalSize = const Size(1200, 800),
 }) async {
+  debugDefaultTargetPlatformOverride = TargetPlatform.android;
+  addTearDown(() => debugDefaultTargetPlatformOverride = null);
   tester.view.physicalSize = physicalSize;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
   await tester.pumpWidget(
-    MaterialApp(
-      theme: ThemeData(platform: TargetPlatform.android),
-      home: IwadView(controller: controller, onExitRequested: onExitRequested),
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: IwadView(controller: controller, onExitRequested: onExitRequested),
     ),
   );
 }

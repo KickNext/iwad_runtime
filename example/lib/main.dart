@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:iwad_runtime/iwad_runtime.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:window_manager/window_manager.dart';
@@ -20,6 +20,15 @@ const String _smokeSaveMode = String.fromEnvironment(
   'IWAD_RUNTIME_SMOKE_SAVE_MODE',
 );
 
+const Color _bgColor = Color(0xFF0B0A09);
+const Color _surfaceColor = Color(0xFF161412);
+const Color _borderColor = Color(0xFF2D2823);
+const Color _accentColor = Color(0xFFD6A15C);
+const Color _accentTextColor = Color(0xFF140F0A);
+const Color _textColor = Color(0xFFF3EFE8);
+const Color _mutedTextColor = Color(0xFFA79E92);
+const Color _errorColor = Color(0xFFEF5350);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (_isDesktopPlatform) {
@@ -33,9 +42,21 @@ class IwadExampleApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return WidgetsApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark(useMaterial3: true),
+      title: 'iwad_runtime',
+      color: _bgColor,
+      textStyle: const TextStyle(
+        color: _textColor,
+        fontSize: 15,
+        height: 1.4,
+        decoration: TextDecoration.none,
+      ),
+      pageRouteBuilder: <T>(RouteSettings settings, WidgetBuilder builder) =>
+          PageRouteBuilder<T>(
+            settings: settings,
+            pageBuilder: (BuildContext context, _, _) => builder(context),
+          ),
       home: const EntryScreen(),
     );
   }
@@ -50,10 +71,15 @@ class EntryScreen extends StatefulWidget {
 
 class _EntryScreenState extends State<EntryScreen> {
   final TextEditingController _pathController = TextEditingController();
+  final FocusNode _pathFocusNode = FocusNode();
+  bool _pathFocused = false;
+  bool _buttonHovered = false;
+  bool _buttonPressed = false;
 
   @override
   void initState() {
     super.initState();
+    _pathFocusNode.addListener(_onFocusChanged);
     if (_smokeIwadUrl.isNotEmpty) {
       _pathController.text = _smokeIwadUrl;
       WidgetsBinding.instance.addPostFrameCallback((_) => _start(context));
@@ -62,41 +88,204 @@ class _EntryScreenState extends State<EntryScreen> {
     }
   }
 
+  void _onFocusChanged() {
+    if (mounted) {
+      setState(() => _pathFocused = _pathFocusNode.hasFocus);
+    }
+  }
+
   @override
   void dispose() {
+    _pathFocusNode
+      ..removeListener(_onFocusChanged)
+      ..dispose();
     _pathController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
+    return ColoredBox(
+      color: _bgColor,
+      child: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child: Padding(
               padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  TextField(
-                    controller: _pathController,
-                    decoration: const InputDecoration(
-                      labelText: 'IWAD path or web URL',
-                      border: OutlineInputBorder(),
-                    ),
-                    onSubmitted: (_) => _start(context),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: _surfaceColor,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: _borderColor),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      const Text(
+                        'IWAD RUNTIME',
+                        style: TextStyle(
+                          color: _accentColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.8,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Launch app-supplied IWAD data',
+                        style: TextStyle(
+                          color: _textColor,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Enter a local file path on native platforms or a CORS-enabled HTTPS URL on web.',
+                        style: TextStyle(
+                          color: _mutedTextColor,
+                          fontSize: 13,
+                          height: 1.45,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      const Text(
+                        'IWAD path or web URL',
+                        style: TextStyle(
+                          color: _mutedTextColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      GestureDetector(
+                        onTap: _pathFocusNode.requestFocus,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: _bgColor,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: _pathFocused ? _accentColor : _borderColor,
+                              width: _pathFocused ? 1.5 : 1,
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 13,
+                            ),
+                            child: Stack(
+                              alignment: Alignment.centerLeft,
+                              children: <Widget>[
+                                ValueListenableBuilder<TextEditingValue>(
+                                  valueListenable: _pathController,
+                                  builder:
+                                      (
+                                        BuildContext context,
+                                        TextEditingValue value,
+                                        _,
+                                      ) {
+                                        if (value.text.isNotEmpty) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        return const Text(
+                                          'https://example.com/freedoom1.wad',
+                                          style: TextStyle(
+                                            color: Color(0xFF5D564E),
+                                            fontSize: 15,
+                                            decoration: TextDecoration.none,
+                                          ),
+                                        );
+                                      },
+                                ),
+                                EditableText(
+                                  controller: _pathController,
+                                  focusNode: _pathFocusNode,
+                                  style: const TextStyle(
+                                    color: _textColor,
+                                    fontSize: 15,
+                                    height: 1.3,
+                                    decoration: TextDecoration.none,
+                                  ),
+                                  cursorColor: _accentColor,
+                                  backgroundCursorColor: _borderColor,
+                                  selectionColor: _accentColor.withValues(
+                                    alpha: 0.28,
+                                  ),
+                                  onSubmitted: (_) => _start(context),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        onEnter: (_) => setState(() => _buttonHovered = true),
+                        onExit: (_) => setState(() => _buttonHovered = false),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTapDown: (_) =>
+                              setState(() => _buttonPressed = true),
+                          onTapUp: (_) {
+                            setState(() => _buttonPressed = false);
+                            _start(context);
+                          },
+                          onTapCancel: () =>
+                              setState(() => _buttonPressed = false),
+                          child: AnimatedScale(
+                            duration: const Duration(milliseconds: 80),
+                            scale: _buttonPressed ? 0.985 : 1,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: _buttonHovered
+                                    ? const Color(0xFFE3B16E)
+                                    : _accentColor,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: 13,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: <Widget>[
+                                    CustomPaint(
+                                      size: Size.square(12),
+                                      painter: _PlayTrianglePainter(
+                                        color: _accentTextColor,
+                                      ),
+                                    ),
+                                    SizedBox(width: 8),
+                                    Text(
+                                      'Start runtime',
+                                      style: TextStyle(
+                                        color: _accentTextColor,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        decoration: TextDecoration.none,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    icon: const Icon(Icons.play_arrow),
-                    label: const Text('Start runtime'),
-                    onPressed: () => _start(context),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -111,9 +300,9 @@ class _EntryScreenState extends State<EntryScreen> {
       return;
     }
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => GameScreen(iwadPath: path),
+      PageRouteBuilder<void>(
         fullscreenDialog: true,
+        pageBuilder: (BuildContext context, _, _) => GameScreen(iwadPath: path),
       ),
     );
   }
@@ -241,9 +430,9 @@ class _GameScreenState extends State<GameScreen> {
         }
         unawaited(_controller.tapKey(IwadInputKey.escape));
       },
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        body: IwadView(
+      child: ColoredBox(
+        color: const Color(0xFF000000),
+        child: IwadView(
           controller: _controller,
           desktopControlScheme: _desktopControlScheme,
           fullscreenController: _usesDesktopHotkeys
@@ -255,14 +444,25 @@ class _GameScreenState extends State<GameScreen> {
               },
           onExitRequested: _leaveAfterRuntimeQuit,
           placeholder: _startError == null
-              ? const SizedBox.square(
-                  dimension: 32,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+              ? const Text(
+                  'Loading IWAD runtime...',
+                  style: TextStyle(
+                    color: _mutedTextColor,
+                    fontSize: 14,
+                    decoration: TextDecoration.none,
+                  ),
                 )
-              : Text(
-                  _startError.toString(),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+              : Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    _startError.toString(),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: _errorColor,
+                      fontSize: 14,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
                 ),
         ),
       ),
@@ -284,30 +484,93 @@ class _GameScreenState extends State<GameScreen> {
       return;
     }
     _hotkeyNoticeShown = true;
-    await showDialog<void>(
+    await showGeneralDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Desktop controls'),
-          content: const Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text('Modern controls are enabled by default.'),
-              SizedBox(height: 12),
-              Text('F11: fullscreen'),
-              Text('M or F12: switch Modern / Original controls'),
-              Text('Left mouse: fire'),
-              Text('Right mouse: use'),
-            ],
-          ),
-          actions: <Widget>[
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('OK'),
+      barrierColor: const Color(0xB3000000),
+      pageBuilder: (BuildContext dialogContext, _, _) {
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: _surfaceColor,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _borderColor),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    const Text(
+                      'Desktop controls',
+                      style: TextStyle(
+                        color: _textColor,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Modern controls are enabled by default.',
+                      style: TextStyle(
+                        color: _mutedTextColor,
+                        fontSize: 14,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'F11: fullscreen\n'
+                      'M or F12: switch Modern / Original controls\n'
+                      'Left mouse: fire\n'
+                      'Right mouse: use',
+                      style: TextStyle(
+                        color: _textColor,
+                        fontSize: 14,
+                        height: 1.6,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: GestureDetector(
+                          onTap: () => Navigator.of(dialogContext).pop(),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: _accentColor,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 10,
+                              ),
+                              child: Text(
+                                'OK',
+                                style: TextStyle(
+                                  color: _accentTextColor,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  decoration: TextDecoration.none,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ],
+          ),
         );
       },
     );
@@ -327,7 +590,9 @@ class _GameScreenState extends State<GameScreen> {
         navigator.pop();
       } else {
         navigator.pushReplacement(
-          MaterialPageRoute<void>(builder: (_) => const EntryScreen()),
+          PageRouteBuilder<void>(
+            pageBuilder: (BuildContext context, _, _) => const EntryScreen(),
+          ),
         );
       }
     });
@@ -381,4 +646,24 @@ Future<void> _writeNativeSmokeMarker(String value) async {
     '${documentsDirectory.path}/iwad_runtime_save_smoke.txt',
   );
   await marker.writeAsString(value, flush: true);
+}
+
+final class _PlayTrianglePainter extends CustomPainter {
+  const _PlayTrianglePainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Path path = Path()
+      ..moveTo(size.width * 0.15, size.height * 0.08)
+      ..lineTo(size.width * 0.92, size.height * 0.50)
+      ..lineTo(size.width * 0.15, size.height * 0.92)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_PlayTrianglePainter oldDelegate) =>
+      color != oldDelegate.color;
 }
